@@ -1,0 +1,72 @@
+<article class="post-card card" id="post-{{ post.id }}">
+  <div class="post-header">
+    <a href="{{ url_for('profile', username=post.author.username) }}" class="post-author-link">
+      <img src="{{ url_for('static', filename='uploads/' + post.author.avatar) }}" alt="" class="post-avatar" onerror="this.style.background='#333'">
+      <div class="post-author-info">
+        <span class="post-display-name">{{ post.author.display_name }}{% if post.author.verified %} <span class="verified">✓</span>{% endif %}</span>
+        <span class="post-meta">@{{ post.author.username }} · {{ post.time_ago() }}</span>
+      </div>
+    </a>
+    {% if post.author.id == current_user.id %}
+    <div class="post-menu">
+      <button class="post-menu-btn" onclick="toggleMenu(this)">⋯</button>
+      <div class="post-menu-dropdown">
+        <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+          <button type="submit" class="menu-item danger">Delete</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="post-content">
+    <p class="post-text">{{ post.content }}</p>
+    {% if post.image %}
+    <div class="post-image-wrap">
+      <img src="{{ url_for('static', filename='uploads/' + post.image) }}" alt="" class="post-image" loading="lazy">
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="post-actions">
+    <button class="action-btn like-btn {% if post.is_liked_by(current_user) %}liked{% endif %}" 
+            data-post-id="{{ post.id }}" onclick="toggleLike({{ post.id }}, this)">
+      <svg viewBox="0 0 24 24" fill="{% if post.is_liked_by(current_user) %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.8">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <span class="like-count">{{ post.like_count }}</span>
+    </button>
+    <button class="action-btn comment-btn" onclick="toggleComments({{ post.id }})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>{{ post.comment_count }}</span>
+    </button>
+    <a href="{{ url_for('post_detail', post_id=post.id) }}" class="action-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </a>
+  </div>
+
+  <div class="comments-section" id="comments-{{ post.id }}" style="display:none">
+    <div class="comments-list" id="comments-list-{{ post.id }}">
+      {% for comment in post.comments.order_by('created_at').limit(3).all() %}
+      <div class="comment-item">
+        <a href="{{ url_for('profile', username=comment.author.username) }}">
+          <img src="{{ url_for('static', filename='uploads/' + comment.author.avatar) }}" alt="" class="comment-avatar" onerror="this.style.background='#333'">
+        </a>
+        <div class="comment-body">
+          <span class="comment-author">{{ comment.author.display_name }}</span>
+          <span class="comment-text">{{ comment.content }}</span>
+          <span class="comment-time">{{ comment.time_ago() }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="comment-compose">
+      <img src="{{ url_for('static', filename='uploads/' + current_user.avatar) }}" alt="" class="comment-avatar" onerror="this.style.background='#333'">
+      <div class="comment-input-wrap">
+        <input type="text" class="comment-input" placeholder="Add a comment…" 
+               onkeydown="if(event.key==='Enter'){postComment({{ post.id }}, this)}">
+        <button onclick="postComment({{ post.id }}, this.previousElementSibling)">→</button>
+      </div>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% if mode == 'login' %}Sign In{% else %}Join Nexus{% endif %} — Nexus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="auth-body">
+
+<div class="auth-container">
+  <div class="auth-brand">
+    <div class="auth-logo">
+      <span class="logo-mark">N</span>
+      <span class="logo-text">nexus</span>
+    </div>
+    <p class="auth-tagline">Where ideas connect.</p>
+    <div class="auth-deco">
+      <div class="deco-circle c1"></div>
+      <div class="deco-circle c2"></div>
+      <div class="deco-circle c3"></div>
+    </div>
+  </div>
+
+  <div class="auth-form-panel">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}<button onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}
+    {% endwith %}
+
+    <h1 class="auth-title">{% if mode == 'login' %}Welcome back.{% else %}Join Nexus.{% endif %}</h1>
+    <p class="auth-sub">{% if mode == 'login' %}Sign in to your account{% else %}Create your account{% endif %}</p>
+
+    {% if mode == 'login' %}
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+      <div class="form-group">
+        <label>Username or Email</label>
+        <input type="text" name="identifier" placeholder="you@nexus.io" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <label class="check-label">
+        <input type="checkbox" name="remember"> Remember me
+      </label>
+      <button type="submit" class="btn-primary full">Sign In</button>
+    </form>
+    <p class="auth-switch">No account? <a href="{{ url_for('register') }}">Create one →</a></p>
+    <div class="demo-hint">
+      <strong>Demo:</strong> try <code>alex</code> / <code>password123</code>
+    </div>
+
+    {% else %}
+    <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Display Name</label>
+          <input type="text" name="display_name" placeholder="Your Name" required>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" placeholder="@handle" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Min 6 characters" required minlength="6">
+      </div>
+      <button type="submit" class="btn-primary full">Create Account</button>
+    </form>
+    <p class="auth-switch">Have an account? <a href="{{ url_for('login') }}">Sign in →</a></p>
+    {% endif %}
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

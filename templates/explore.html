@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% block title %}Explore — Nexus{% endblock %}
+{% block content %}
+
+<div class="explore-layout">
+
+  <!-- Search Header -->
+  <div class="explore-header">
+    <h1 class="explore-title">Explore</h1>
+    <form method="GET" action="{{ url_for('explore') }}" class="search-form">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input
+          type="text"
+          name="q"
+          class="search-input"
+          placeholder="Search people, posts…"
+          value="{{ query }}"
+          autofocus
+        >
+        {% if query %}
+        <a href="{{ url_for('explore') }}" class="search-clear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </a>
+        {% endif %}
+        <button type="submit" class="search-btn">Search</button>
+      </div>
+    </form>
+  </div>
+
+  {% if query %}
+  <!-- Search Results -->
+  <div class="explore-section">
+    <h2 class="section-label">Results for "<span class="accent-text">{{ query }}</span>"</h2>
+
+    {% if users %}
+    <div class="results-group">
+      <h3 class="results-group-title">People</h3>
+      <div class="users-grid">
+        {% for user in users %}
+        <a href="{{ url_for('profile', username=user.username) }}" class="user-card card">
+          <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" alt=""
+               class="user-card-avatar"
+               onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 60%22><rect width=%2260%22 height=%2260%22 fill=%22%23222%22/><text x=%2230%22 y=%2238%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2224%22>{{ user.display_name[0] }}</text></svg>'">
+          <div class="user-card-info">
+            <span class="user-card-name">{{ user.display_name }}{% if user.verified %} <span class="verified">✓</span>{% endif %}</span>
+            <span class="user-card-handle">@{{ user.username }}</span>
+            {% if user.bio %}<p class="user-card-bio">{{ user.bio[:80] }}{% if user.bio|length > 80 %}…{% endif %}</p>{% endif %}
+          </div>
+          <button class="btn-follow" onclick="event.preventDefault(); toggleFollow('{{ user.username }}', this)">
+            {{ 'Following' if current_user.is_following(user) else 'Follow' }}
+          </button>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if posts %}
+    <div class="results-group">
+      <h3 class="results-group-title">Posts</h3>
+      <div class="posts-column">
+        {% for post in posts %}
+        {% include 'partials/post_card.html' %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if not users and not posts %}
+    <div class="empty-state">
+      <div class="empty-glyph">∅</div>
+      <p class="empty-title">No results found</p>
+      <p class="empty-sub">Try a different search term.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <!-- Discovery View -->
+
+  <!-- People to discover -->
+  {% if users %}
+  <div class="explore-section">
+    <div class="section-header">
+      <h2 class="section-label">People to Follow</h2>
+      <span class="section-count">{{ users|length }} people</span>
+    </div>
+    <div class="users-scroll-row">
+      {% for user in users %}
+      <a href="{{ url_for('profile', username=user.username) }}" class="discover-card card">
+        <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" alt=""
+             class="discover-avatar"
+             onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 60%22><rect width=%2260%22 height=%2260%22 fill=%22%23222%22/><text x=%2230%22 y=%2238%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2224%22>{{ user.display_name[0] }}</text></svg>'">
+        <span class="discover-name">{{ user.display_name }}{% if user.verified %} <span class="verified">✓</span>{% endif %}</span>
+        <span class="discover-handle">@{{ user.username }}</span>
+        {% if user.bio %}<p class="discover-bio">{{ user.bio[:60] }}{% if user.bio|length > 60 %}…{% endif %}</p>{% endif %}
+        <button class="btn-follow btn-follow-sm" onclick="event.preventDefault(); toggleFollow('{{ user.username }}', this)">
+          {{ 'Following' if current_user.is_following(user) else 'Follow' }}
+        </button>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- All posts masonry/feed -->
+  {% if posts %}
+  <div class="explore-section">
+    <div class="section-header">
+      <h2 class="section-label">Latest Posts</h2>
+      <span class="section-count">{{ posts|length }} posts</span>
+    </div>
+    <div class="explore-posts-grid" id="explore-posts">
+      {% for post in posts %}
+      <article class="explore-post-card card" id="post-{{ post.id }}">
+        <div class="post-header">
+          <a href="{{ url_for('profile', username=post.author.username) }}" class="post-author-link">
+            <img src="{{ url_for('static', filename='uploads/' + post.author.avatar) }}" alt=""
+                 class="post-avatar"
+                 onerror="this.style.background='#333'">
+            <div class="post-author-info">
+              <span class="post-display-name">{{ post.author.display_name }}{% if post.author.verified %} <span class="verified">✓</span>{% endif %}</span>
+              <span class="post-meta">@{{ post.author.username }} · {{ post.time_ago() }}</span>
+            </div>
+          </a>
+        </div>
+
+        {% if post.image %}
+        <div class="explore-post-image-wrap">
+          <img src="{{ url_for('static', filename='uploads/' + post.image) }}" alt="" class="explore-post-image" loading="lazy">
+        </div>
+        {% endif %}
+
+        <p class="explore-post-text">{{ post.content }}</p>
+
+        <div class="post-actions">
+          <button class="action-btn like-btn {% if post.is_liked_by(current_user) %}liked{% endif %}"
+                  data-post-id="{{ post.id }}" onclick="toggleLike({{ post.id }}, this)">
+            <svg viewBox="0 0 24 24" fill="{% if post.is_liked_by(current_user) %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.8">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span class="like-count">{{ post.like_count }}</span>
+          </button>
+          <a href="{{ url_for('post_detail', post_id=post.id) }}" class="action-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>{{ post.comment_count }}</span>
+          </a>
+          <a href="{{ url_for('post_detail', post_id=post.id) }}" class="action-btn" style="margin-left:auto">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not posts and not users %}
+  <div class="empty-state">
+    <div class="empty-glyph">✦</div>
+    <p class="empty-title">Nothing here yet</p>
+    <p class="empty-sub">Be the first to post something.</p>
+  </div>
+  {% endif %}
+
+  {% endif %}
+</div>
+
+<style>
+/* ── Explore Layout ─────────────────────────── */
+.explore-layout {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.explore-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explore-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+/* ── Search ─────────────────────────────────── */
+.search-form { width: 100%; }
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  padding: 10px 10px 10px 18px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.search-input::placeholder { color: var(--text-muted); }
+
+.search-clear {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-full);
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+
+.search-clear svg { width: 14px; height: 14px; }
+.search-clear:hover { color: var(--text-primary); }
+
+.search-btn {
+  padding: 8px 20px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: var(--r-full);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.search-btn:hover { background: var(--accent-dim); }
+
+/* ── Sections ───────────────────────────────── */
+.explore-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.section-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.2px;
+}
+
+.section-count {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.accent-text { color: var(--accent); }
+
+/* ── Discover People (horizontal scroll) ────── */
+.users-scroll-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.discover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  min-width: 160px;
+  max-width: 160px;
+  text-align: center;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.discover-card:hover {
+  border-color: var(--border-light);
+  transform: translateY(-2px);
+}
+
+.discover-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-input);
+}
+
+.discover-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.discover-handle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.discover-bio {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.btn-follow-sm {
+  margin-top: 4px;
+  font-size: 12px !important;
+  padding: 5px 14px !important;
+}
+
+/* ── Users Grid (search results) ─────────────── */
+.users-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+
+.user-card:hover { border-color: var(--border-light); }
+
+.user-card-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-input);
+  flex-shrink: 0;
+}
+
+.user-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-card-handle {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.user-card-bio {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Posts Grid (masonry-like 2col) ──────────── */
+.explore-posts-grid {
+  columns: 2;
+  column-gap: 16px;
+}
+
+.explore-post-card {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: fadeIn 0.3s ease both;
+}
+
+.explore-post-image-wrap {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  margin: 0 -2px;
+}
+
+.explore-post-image {
+  width: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-input);
+}
+
+.explore-post-text {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Search results posts ────────────────────── */
+.results-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.results-group-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.posts-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Empty State ─────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.empty-glyph {
+  font-size: 48px;
+  color: var(--accent);
+  line-height: 1;
+  opacity: 0.5;
+}
+
+.empty-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.empty-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ── Responsive ──────────────────────────────── */
+@media (max-width: 640px) {
+  .explore-posts-grid { columns: 1; }
+  .users-grid { grid-template-columns: 1fr; }
+  .explore-title { font-size: 22px; }
+}
+</style>
+{% endblock %}

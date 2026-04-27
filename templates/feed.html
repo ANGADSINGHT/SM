@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Home — Nexus{% endblock %}
+{% block content %}
+<div class="feed-layout">
+  <!-- Stories -->
+  {% if stories %}
+  <div class="stories-bar">
+    <div class="stories-scroll">
+      {% for story in stories %}
+      <div class="story-item" onclick="openStory('{{ url_for('static', filename='uploads/' + story.image) }}', '{{ story.author.display_name }}')">
+        <div class="story-ring">
+          <img src="{{ url_for('static', filename='uploads/' + story.author.avatar) }}" alt="" class="story-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 fill=%22%23333%22/></svg>'">
+        </div>
+        <span class="story-name">{{ story.author.username }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Compose -->
+  <div class="compose-card card">
+    <img src="{{ url_for('static', filename='uploads/' + current_user.avatar) }}" alt="" class="compose-avatar" onerror="this.style.background='#333'">
+    <div class="compose-content">
+      <textarea id="compose-text" name="content" placeholder="What's on your mind, {{ current_user.display_name.split()[0] }}?" rows="1" oninput="autoResize(this)"></textarea>
+      <div class="compose-actions">
+        <label class="compose-media-btn" for="compose-image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Photo
+          <input type="file" id="compose-image" name="image" accept="image/*" style="display:none">
+        </label>
+        <span class="char-count" id="char-count">2000</span>
+        <button class="btn-primary" id="post-submit-btn" onclick="submitPost()">Post</button>
+      </div>
+      <div id="image-preview-wrap" style="display:none">
+        <div class="image-preview-container">
+          <img id="image-preview" src="" alt="">
+          <button class="remove-image-btn" onclick="removeImage()">×</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <form id="post-form" method="POST" action="{{ url_for('create_post') }}" enctype="multipart/form-data" style="display:none">
+    <input type="hidden" name="content" id="form-content">
+    <input type="file" name="image" id="form-image" accept="image/*">
+  </form>
+
+  <!-- Posts -->
+  <div class="posts-feed" id="posts-feed">
+    {% for post in posts %}
+    {% include 'partials/post_card.html' %}
+    {% else %}
+    <div class="empty-feed">
+      <div class="empty-icon">✦</div>
+      <h3>Your feed is empty</h3>
+      <p>Follow some people to see their posts here.</p>
+      <a href="{{ url_for('explore') }}" class="btn-primary">Explore →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Right sidebar -->
+<aside class="right-panel">
+  <div class="panel-section">
+    <h3 class="panel-title">Who to Follow</h3>
+    {% for user in suggestions %}
+    <div class="suggestion-item">
+      <a href="{{ url_for('profile', username=user.username) }}" class="sugg-left">
+        <img src="{{ url_for('static', filename='uploads/' + user.avatar) }}" alt="" class="sugg-avatar" onerror="this.style.background='#333'">
+        <div>
+          <span class="sugg-name">{{ user.display_name }}{% if user.verified %} <span class="verified">✓</span>{% endif %}</span>
+          <span class="sugg-handle">@{{ user.username }}</span>
+        </div>
+      </a>
+      <button class="btn-follow" onclick="toggleFollow('{{ user.username }}', this)">Follow</button>
+    </div>
+    {% endfor %}
+    {% if not suggestions %}
+    <p class="panel-empty">You're following everyone! ✨</p>
+    {% endif %}
+  </div>
+
+  <div class="panel-section">
+    <h3 class="panel-title">Add Story</h3>
+    <form method="POST" action="{{ url_for('create_story') }}" enctype="multipart/form-data" class="story-form">
+      <label class="story-upload-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Share a Story</span>
+        <input type="file" name="image" accept="image/*" onchange="this.form.submit()" style="display:none">
+      </label>
+    </form>
+  </div>
+</aside>
+
+<!-- Story Modal -->
+<div id="story-modal" class="story-modal" onclick="closeStory()">
+  <div class="story-modal-inner" onclick="event.stopPropagation()">
+    <img id="story-modal-img" src="" alt="">
+    <div class="story-modal-author" id="story-modal-author"></div>
+    <button class="story-close" onclick="closeStory()">×</button>
+    <div class="story-progress"><div class="story-progress-bar" id="story-bar"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openStory(src, name) {
+  document.getElementById('story-modal-img').src = src;
+  document.getElementById('story-modal-author').textContent = name;
+  document.getElementById('story-modal').classList.add('active');
+  const bar = document.getElementById('story-bar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  setTimeout(() => { bar.style.transition = 'width 5s linear'; bar.style.width = '100%'; }, 50);
+  setTimeout(closeStory, 5000);
+}
+function closeStory() {
+  document.getElementById('story-modal').classList.remove('active');
+}
+</script>
+{% endblock %}
